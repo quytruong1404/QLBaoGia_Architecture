@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>CRM - Quản lý Báo giá</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 flex">
+
+<aside class="w-64 h-screen bg-white border-r border-gray-200 fixed left-0 top-0 p-6">
+    <div class="flex items-center mb-10">
+        <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center mr-3 shadow-lg shadow-blue-200">
+            <i class="fa-solid fa-rocket text-white"></i>
+        </div>
+        <h1 class="text-xl font-black text-gray-800 tracking-tight">CRM<span class="text-blue-600">PRO</span></h1>
+    </div>
+    <nav class="space-y-2">
+        <a href="#" class="flex items-center p-3 text-blue-600 bg-blue-50 rounded-xl font-semibold transition-all">
+            <i class="fa-solid fa-file-invoice-dollar mr-3"></i> Quản lý Báo giá
+        </a>
+    </nav>
+</aside>
+
+<main class="ml-64 w-full p-10">
+    <div class="flex justify-between items-end mb-10">
+        <div>
+            <p class="text-sm font-bold text-blue-600 uppercase tracking-widest mb-1">Hệ thống kinh doanh</p>
+            <h2 class="text-4xl font-black text-gray-900">Danh sách Báo giá</h2>
+        </div>
+        <button onclick="openModalForCreate()" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-2xl font-bold flex items-center shadow-xl shadow-blue-100 transition-all active:scale-95">
+            <i class="fa-solid fa-plus mr-2"></i> Tạo Báo giá mới
+        </button>
+    </div>
+
+    <div class="mb-6 flex space-x-4">
+        <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            <input type="text" id="searchInput"
+                   onkeyup="if(event.key==='Enter') doSearch()"
+                   placeholder="Tìm kiếm theo Mã báo giá (ấn Enter)..."
+                   class="w-full pl-12 pr-4 py-3 bg-white border border-gray-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-all">
+        </div>
+        <button onclick="doSearch()" class="px-8 py-3 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all">
+            Tìm kiếm
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl shadow-gray-200/50 overflow-hidden border border-gray-50">
+        <table class="w-full text-left border-collapse">
+            <thead>
+            <tr class="bg-gray-50/50 border-b border-gray-100">
+                <th class="px-6 py-5 text-gray-400 text-[10px] uppercase font-black tracking-widest">Mã Báo giá</th>
+                <th class="px-6 py-5 text-gray-400 text-[10px] uppercase font-black tracking-widest">Khách hàng</th>
+                <th class="px-6 py-5 text-gray-400 text-[10px] uppercase font-black tracking-widest text-center">Ngày lập</th>
+                <th class="px-6 py-5 text-gray-400 text-[10px] uppercase font-black tracking-widest text-center">Hết hạn</th>
+
+                <th class="px-6 py-5 text-gray-400 text-[10px] uppercase font-black tracking-widest text-center">Duyệt nội bộ</th>
+                <th class="px-6 py-5 text-gray-400 text-[10px] uppercase font-black tracking-widest text-center">Giai đoạn</th>
+
+                <th class="px-6 py-5 text-gray-400 text-[10px] uppercase font-black tracking-widest text-right">Tổng cộng</th>
+                <th class="px-6 py-5 text-gray-400 text-[10px] uppercase font-black tracking-widest text-center">Thao tác</th>
+            </tr>
+            </thead>
+            <tbody id="quoteTableBody">
+            </tbody>
+        </table>
+
+        <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-between items-center">
+            <p class="text-xs text-gray-500 font-medium">
+                Trang <span id="currentPageLabel" class="text-blue-600">1</span> / <span id="totalPagesLabel">1</span>
+                (Tổng <span id="totalElementsLabel" class="font-bold">0</span> bản ghi)
+            </p>
+            <div class="flex space-x-2">
+                <button id="prevBtn" onclick="changePage(-1)" class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-xs font-bold hover:bg-gray-50 disabled:opacity-30 transition-all">
+                    <i class="fa-solid fa-chevron-left mr-1"></i> Trước
+                </button>
+                <button id="nextBtn" onclick="changePage(1)" class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-xs font-bold hover:bg-gray-50 disabled:opacity-30 transition-all">
+                    Sau <i class="fa-solid fa-chevron-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="quoteModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 w-full max-w-5xl shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h3 class="text-2xl font-black mb-6 text-gray-800" id="modalTitle">Tạo Báo giá mới</h3>
+            <form id="quoteForm" class="space-y-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Mã báo giá</label>
+                        <input type="text" name="quoteNumber" required class="w-full p-3 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Khách hàng</label>
+                        <select id="customerSelect" name="customerId" required class="w-full p-3 bg-gray-50 border border-gray-100 rounded-xl outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Ngày lập</label>
+                        <input type="date" id="quoteDate" name="quoteDate" required class="w-full p-3 bg-gray-50 border border-gray-100 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Ngày hết hạn</label>
+                        <input type="date" id="validUntil" name="validUntil" required class="w-full p-3 bg-gray-50 border border-gray-100 rounded-xl">
+                    </div>
+                </div>
+
+                <div class="border-t pt-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-bold text-gray-700 uppercase text-xs tracking-widest">Chi tiết mặt hàng</h4>
+                        <button type="button" onclick="addProductRow()" class="text-blue-600 text-xs font-bold hover:bg-blue-50 px-3 py-1 rounded-lg transition-all">
+                            <i class="fa-solid fa-plus mr-1"></i> Thêm sản phẩm
+                        </button>
+                    </div>
+                    <table class="w-full text-sm">
+                        <thead>
+                        <tr class="text-gray-400 border-b text-[10px] uppercase font-bold">
+                            <th class="pb-3 text-left">Sản phẩm</th>
+                            <th class="pb-3 w-16 text-center">SL</th>
+                            <th class="pb-3 w-32 text-right">Đơn giá</th>
+                            <th class="pb-3 w-16 text-center">CK (%)</th>
+                            <th class="pb-3 w-32 text-right">Tiền CK</th>
+                            <th class="pb-3 w-32 text-right">Thành tiền</th>
+                            <th class="pb-3 w-10"></th>
+                        </tr>
+                        </thead>
+                        <tbody id="productLines" class="divide-y divide-gray-50"></tbody>
+                    </table>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 border-t pt-6">
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Trạng thái duyệt (nội bộ)</label>
+                                <select id="approvalStatus" name="approvalStatus" onchange="handleApprovalChange(this.value)" class="w-full p-3 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="Draft">Draft (Chưa duyệt)</option>
+                                    <option value="Approved">Approved (Đã duyệt)</option>
+                                    <option value="Rejected">Rejected (Từ chối)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Giai đoạn với khách hàng</label>
+                                <select id="stage" name="stage" class="w-full p-3 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="Draft">Draft (Mới tạo)</option>
+                                    <option value="Negotiating">Negotiating (Đang thương thảo)</option>
+                                    <option value="Sent">Sent (Đã gửi khách)</option>
+                                    <option value="Accepted">Accepted (Khách đã chốt)</option>
+                                    <option value="Declined">Declined (Khách từ chối)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p id="stageWarning" class="text-[10px] text-amber-600 font-medium hidden italic">* Lưu ý: Chỉ báo giá đã duyệt mới được phép 'Thương thảo' hoặc 'Gửi'.</p>
+                    </div>
+
+                    <div class="bg-gray-900 text-white p-6 rounded-3xl space-y-2 shadow-xl">
+                        <div class="flex justify-between text-xs text-gray-400">
+                            <span>Tiền hàng:</span> <span id="labelTotalAmount">0 đ</span>
+                        </div>
+                        <div class="flex justify-between text-xs text-rose-400">
+                            <span>Tổng chiết khấu:</span> <span id="labelTotalDiscount">0 đ</span>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-400">
+                            <span>Thuế (10%):</span> <span id="labelTaxAmount">0 đ</span>
+                        </div>
+                        <div class="flex justify-between text-xl font-black border-t border-gray-800 pt-3 text-blue-400">
+                            <span>TỔNG CỘNG:</span> <span id="labelGrandTotal">0 đ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeModal()" class="px-6 py-3 text-gray-400 font-bold hover:text-gray-600">Hủy bỏ</button>
+                    <button type="submit" class="px-10 py-3 bg-blue-600 text-white rounded-2xl font-bold shadow-lg hover:bg-blue-700 transition-all active:scale-95">Lưu Báo giá</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+<script>
+    // --- BIẾN TOÀN CỤC ---
+    let products = [];
+    let currentEditId = null;
+    let currentPage = 0;
+    let currentKeyword = "";
+
+    const RESTRICTED_STAGES = ['Negotiating', 'Sent', 'Accepted'];
+
+    // --- TIỆN ÍCH FORMAT ---
+    const formatCurrency = (val) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
+
+    function formatDate(dateData) {
+        if (!dateData) return '-';
+        if (Array.isArray(dateData)) {
+            return `${dateData[2].toString().padStart(2, '0')}/${dateData[1].toString().padStart(2, '0')}/${dateData[0]}`;
+        }
+        return new Date(dateData).toLocaleDateString('vi-VN');
+    }
+
+    // --- TẢI DỮ LIỆU ---
+    async function loadProducts() {
+        try {
+            const res = await fetch('/api/products');
+            products = await res.json();
+        } catch (err) { console.error("Lỗi tải sản phẩm:", err); }
+    }
+
+    async function loadCustomers() {
+        try {
+            const res = await fetch('/api/customers');
+            const data = await res.json();
+            document.getElementById('customerSelect').innerHTML = '<option value="">-- Chọn khách hàng --</option>' +
+                data.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        } catch (err) { console.error("Lỗi tải khách hàng:", err); }
+    }
+
+    async function fetchQuotes(page = 0) {
+    try {
+        currentPage = page;
+        const url = `/api/quotes?page=${page}&size=10&keyword=${encodeURIComponent(currentKeyword)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        // BƯỚC 1: Phải gán quotes TRƯỚC khi sử dụng nó ở dưới
+        const quotes = data.content || [];
+
+        // BƯỚC 2: Đổ dữ liệu vào 8 cột (td) tương ứng với 8 tiêu đề (th)
+        document.getElementById('quoteTableBody').innerHTML = quotes.map(q => `
+            <tr class="hover:bg-blue-50/30 transition-all group">
+                <td class="px-6 py-5 font-bold text-gray-900">#${q.quoteNumber}</td>
+                <td class="px-6 py-5 text-sm text-gray-600 font-medium">${q.customerName || 'Chưa xác định'}</td>
+                <td class="px-6 py-5 text-center text-xs text-gray-500">${formatDate(q.quoteDate)}</td>
+                <td class="px-6 py-5 text-center text-xs text-rose-500 font-medium">${formatDate(q.validUntil)}</td>
+
+                <td class="px-6 py-5 text-center">
+                    <span class="px-2 py-0.5 bg-gray-100 rounded-full text-[9px] font-bold uppercase text-gray-500">${q.approvalStatus}</span>
+                </td>
+
+                <td class="px-6 py-5 text-center">
+                    <span class="px-2 py-0.5 bg-blue-50 text-blue-600 rounded-lg text-[9px] font-bold uppercase">${q.stage}</span>
+                </td>
+
+                <td class="px-6 py-5 text-right font-black text-blue-900">${formatCurrency(q.grandTotal)}</td>
+
+                <td class="px-6 py-5 text-center text-gray-400 space-x-4"> <i onclick="editQuote(${q.id})" class="fa-solid fa-pen cursor-pointer hover:text-amber-600"></i>
+    <i onclick="deleteQuote(${q.id}, '${q.quoteNumber}', '${q.approvalStatus}')" class="fa-solid fa-trash-can cursor-pointer hover:text-red-600"></i>
+</td>
+            </tr>
+        `).join('');
+
+        // BƯỚC 3: Cập nhật thanh phân trang
+        renderPagination(data);
+
+    } catch (err) {
+        console.error("Lỗi tải báo giá:", err);
+    }
+}
+
+    // --- XỬ LÝ FORM ---
+    function openModalForCreate() {
+        currentEditId = null;
+        document.getElementById('modalTitle').innerText = "Tạo Báo giá mới";
+        document.getElementById('quoteForm').reset();
+        document.getElementById('productLines').innerHTML = '';
+        // GÁN NGÀY MẶC ĐỊNH LÀ HÔM NAY
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('quoteDate').value = today;
+
+        // Khóa các giai đoạn ngay lập tức
+        handleApprovalChange('Draft');
+
+        openModal();
+        updateSummary();
+    }
+
+    function addProductRow(data = null) {
+        // FIX: Dùng Math.floor để ID không có dấu chấm gây lỗi Selector
+        const rowId = "row_" + Math.floor(Date.now() + Math.random() * 1000);
+        const tr = document.createElement('tr');
+        tr.id = rowId;
+
+        const productId = data ? data.productId : "";
+        const quantity = data ? data.quantity : 1;
+        const discount = data ? data.discountPercent : 0;
+
+        tr.innerHTML = `
+            <td class="py-4">
+                <select name="productId" onchange="updateRowPrice('${rowId}', this.value)" class="w-full bg-transparent outline-none font-bold">
+                    <option value="">-- Chọn --</option>
+                    ${products.map(p => `<option value="${p.id}" ${p.id == productId ? 'selected' : ''}>${p.name}</option>`).join('')}
+                </select>
+            </td>
+            <td class="py-4"><input type="number" name="quantity" value="${quantity}" min="1" oninput="calculateRow('${rowId}')" class="w-full text-center bg-gray-50 rounded-lg outline-none"></td>
+            <td class="py-4 text-right text-gray-500 price-val">0 đ</td>
+            <td class="py-4"><input type="number" name="discount" value="${discount}" min="0" max="100" oninput="calculateRow('${rowId}')" class="w-full text-center bg-gray-50 rounded-lg outline-none"></td>
+            <td class="py-4 text-right text-rose-500 discount-val">0 đ</td>
+            <td class="py-4 text-right font-black total-val">0 đ</td>
+            <td class="py-4 text-center"><button type="button" onclick="removeRow('${rowId}')" class="text-red-300 hover:text-red-600"><i class="fa-solid fa-trash-can"></i></button></td>
+        `;
+        document.getElementById('productLines').appendChild(tr);
+        if (productId) updateRowPrice(rowId, productId);
+    }
+
+    function updateRowPrice(rowId, productId) {
+        // Lấy giá trực tiếp từ mảng products để đảm bảo chính xác
+        const product = products.find(p => p.id == productId);
+        const price = product ? product.price : 0;
+
+        const row = document.getElementById(rowId);
+        row.querySelector('.price-val').innerText = formatCurrency(price);
+        row.dataset.unitPrice = price; // Lưu giá gốc vào dataset để tính toán
+
+        calculateRow(rowId);
+    }
+
+    function calculateRow(rowId) {
+        const row = document.getElementById(rowId);
+        const price = parseFloat(row.dataset.unitPrice) || 0;
+        const qty = parseFloat(row.querySelector('input[name="quantity"]').value) || 0;
+        const ck = parseFloat(row.querySelector('input[name="discount"]').value) || 0;
+
+        const rawTotal = qty * price;
+        const disc = rawTotal * (ck / 100);
+
+        row.querySelector('.discount-val').innerText = "-" + formatCurrency(disc);
+        row.querySelector('.total-val').innerText = formatCurrency(rawTotal - disc);
+
+        updateSummary();
+    }
+
+    function updateSummary() {
+        let subtotal = 0, totalDisc = 0;
+        document.querySelectorAll('#productLines tr').forEach(row => {
+            const price = parseFloat(row.dataset.unitPrice) || 0;
+            const qty = parseFloat(row.querySelector('input[name="quantity"]').value) || 0;
+            const ck = parseFloat(row.querySelector('input[name="discount"]').value) || 0;
+            subtotal += (qty * price);
+            totalDisc += (qty * price * (ck/100));
+        });
+
+        const tax = (subtotal - totalDisc) * 0.1;
+        document.getElementById('labelTotalAmount').innerText = formatCurrency(subtotal);
+        document.getElementById('labelTotalDiscount').innerText = "-" + formatCurrency(totalDisc);
+        document.getElementById('labelTaxAmount').innerText = formatCurrency(tax);
+        document.getElementById('labelGrandTotal').innerText = formatCurrency(subtotal - totalDisc + tax);
+    }
+
+    // --- TIỆN ÍCH KHÁC ---
+    function doSearch() { currentKeyword = document.getElementById('searchInput').value; fetchQuotes(0); }
+    function changePage(step) { fetchQuotes(currentPage + step); }
+    function renderPagination(data) {
+        document.getElementById('currentPageLabel').innerText = data.pageNumber + 1;
+        document.getElementById('totalPagesLabel').innerText = data.totalPages;
+        document.getElementById('totalElementsLabel').innerText = data.totalElements;
+        document.getElementById('prevBtn').disabled = (data.pageNumber === 0);
+        document.getElementById('nextBtn').disabled = data.last;
+    }
+
+    function handleApprovalChange(status) {
+        const stageSelect = document.getElementById('stage');
+        const isApproved = (status === 'Approved');
+        document.getElementById('stageWarning').classList.toggle('hidden', isApproved);
+        Array.from(stageSelect.options).forEach(opt => {
+            if (RESTRICTED_STAGES.includes(opt.value)) {
+                opt.disabled = !isApproved;
+                if (!isApproved && stageSelect.value === opt.value) stageSelect.value = 'Draft';
+            }
+        });
+    }
+
+    async function editQuote(id) {
+        try {
+            const res = await fetch(`/api/quotes/${id}`);
+            const q = await res.json();
+            document.getElementById('modalTitle').innerText = "Chỉnh sửa #" + (q.quoteNumber || "");
+            if (q.approvalStatus === 'Approved') { alert("⚠️ Báo giá đã duyệt không thể sửa!"); return; }
+            currentEditId = id;
+            document.getElementById('modalTitle').innerText = "Chỉnh sửa #" + q.quoteNumber;
+            const form = document.getElementById('quoteForm');
+            form.quoteNumber.value = q.quoteNumber;
+            form.customerId.value = q.leadId ;
+            form.quoteDate.value = q.quoteDate;
+            form.validUntil.value = q.validUntil;
+            form.approvalStatus.value = q.approvalStatus;
+            form.stage.value = q.stage;
+            document.getElementById('productLines').innerHTML = '';
+            if (q.items) q.items.forEach(item => addProductRow(item));
+            handleApprovalChange(q.approvalStatus);
+            openModal();
+            updateSummary();
+        } catch (err) { alert("❌ Lỗi tải dữ liệu!"); }
+    }
+
+    async function deleteQuote(id, num, status) {
+        if (status === 'Approved') { alert("⚠️ Không thể xóa báo giá đã duyệt!"); return; }
+        if (!confirm(`Xóa báo giá #${num}?`)) return;
+        try {
+            const res = await fetch(`/api/quotes/${id}`, { method: 'DELETE' });
+            if (res.ok) fetchQuotes(currentPage);
+        } catch (err) { alert("❌ Lỗi kết nối!"); }
+    }
+
+    document.getElementById('quoteForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+
+    // 1. KIỂM TRA LOGIC NGÀY THÁNG
+    const dDate = new Date(data.quoteDate);
+    const vDate = new Date(data.validUntil);
+
+    if (vDate < dDate) {
+        alert("⚠️ Lỗi: Ngày hết hạn không được trước ngày lập báo giá!");
+        return;
+    }
+
+    // 2. KIỂM TRA KHÁCH HÀNG
+    if (!data.customerId) {
+        alert("⚠️ Vui lòng chọn khách hàng!");
+        return;
+    }
+
+    // 3. THU THẬP DANH SÁCH SẢN PHẨM
+    const items = [];
+    document.querySelectorAll('#productLines tr').forEach(row => {
+        const pId = row.querySelector('select').value;
+        if (pId) {
+            items.push({
+                productId: parseInt(pId),
+                quantity: parseInt(row.querySelector('input[name="quantity"]').value),
+                unitPrice: parseFloat(row.dataset.unitPrice) || 0,
+                discountPercent: parseFloat(row.querySelector('input[name="discount"]').value) || 0
+            });
+        }
+    });
+
+    if (items.length === 0) {
+        alert("⚠️ Vui lòng thêm ít nhất một sản phẩm!");
+        return;
+    }
+
+    // 4. GỬI DỮ LIỆU LÊN SERVER
+    const url = currentEditId ? `/api/quotes/${currentEditId}` : '/api/quotes';
+    const method = currentEditId ? 'PUT' : 'POST';
+
+    try {
+        const res = await fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ...data,
+                leadId: parseInt(data.customerId),
+                items: items
+            })
+        });
+
+        if (res.ok) {
+            // THÔNG BÁO THÀNH CÔNG
+            alert(currentEditId ? "✅ Đã cập nhật báo giá thành công!" : "✅ Đã tạo báo giá mới thành công!");
+            closeModal();
+            fetchQuotes(currentPage); // Tải lại danh sách
+        } else {
+            // THÔNG BÁO LỖI TỪ SERVER
+            const errorData = await res.json();
+            alert("❌ Thất bại: " + (errorData.message || "Vui lòng kiểm tra lại dữ liệu."));
+        }
+    } catch (err) {
+        console.error("Lỗi kết nối:", err);
+        alert("❌ Lỗi: Không thể kết nối tới máy chủ.");
+    }
+};
+
+    function removeRow(id) { document.getElementById(id).remove(); updateSummary(); }
+    function openModal() { document.getElementById('quoteModal').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('quoteModal').classList.add('hidden'); currentEditId = null; }
+
+    // --- KHỞI CHẠY ---
+    document.addEventListener('DOMContentLoaded', async () => {
+        await Promise.all([loadProducts(), loadCustomers()]);
+        fetchQuotes(0);
+    });
+</script>
+</body>
+</html>
